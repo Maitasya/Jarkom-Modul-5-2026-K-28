@@ -4446,6 +4446,68 @@ Dengan demikian, tujuan isolasi Armisael berhasil dicapai tanpa perlu melakukan 
 
 **Status akhir: Armisael terisolasi, Zeruel tetap beroperasi normal.**
 
+Revisi Soal 19
+1. Pengujian Awal: Zeruel Gagal Terhubung ke 8.8.8.8
+
+Setelah isolasi Armisael diterapkan, dilakukan pengujian konektivitas dari Zeruel untuk memastikan bahwa isolasi tidak memengaruhi host lain pada switch yang sama. Pada pengujian ini, Zeruel tidak dapat terhubung ke 8.8.8.8 (internet), padahal seharusnya tetap berjalan normal.
+
+Perintah yang dijalankan pada Zeruel:
+
+bash
+ping -c 2 8.8.8.8
+nc -zv -w 2 8.8.8.8 53
+
+Hasil: koneksi gagal dengan 100% packet loss dan Netcat tidak dapat tersambung.
+
+<img width="710" height="491" alt="Screenshot 2026-11-30 223153" src="https://github.com/user-attachments/assets/0b75d9f6-f45f-4cfa-a9b9-3661444edfdc" />
+
+
+2. Analisis dan Perbaikan
+
+Konfigurasi firewall pada Shigeru dan Zeruel sudah sesuai dengan rule isolasi Soal 19. Rule DROP hanya ditujukan untuk alamat Armisael (192.225.4.83), sehingga seharusnya tidak memengaruhi lalu lintas Zeruel.
+
+Kegagalan koneksi diduga berasal dari kondisi runtime node pada GNS3, misalnya state routing atau connection tracking yang belum sinkron setelah rule diterapkan. Oleh karena itu, perbaikan dilakukan dengan me-restart tiga node yang terlibat, yaitu:
+
+Zeruel
+Armisael
+Shigeru
+
+Langkah yang dilakukan pada GNS3:
+
+Klik kanan node Zeruel, pilih Stop, lalu Start kembali.
+Klik kanan node Armisael, pilih Stop, lalu Start kembali.
+Klik kanan node Shigeru, pilih Stop, lalu Start kembali.
+
+Setelah ketiga node aktif kembali, konfigurasi dipastikan tetap terpasang dengan menjalankan ulang skrip isolasi (skrip bersifat idempotent karena menggunakan iptables -C):
+
+Pada Shigeru:
+
+bash
+/root/shigeru_isolasi.sh
+
+Pada Zeruel:
+
+bash
+/root/zeruel_protect.sh
+
+3. Pengujian Setelah Perbaikan
+
+Pengujian ulang dilakukan dari Zeruel:
+
+bash
+ping -c 2 8.8.8.8
+nc -zv -w 2 8.8.8.8 53
+
+Hasil: seluruh pengujian berhasil, ping ke 8.8.8.8 dan Lilith menghasilkan 0% packet loss, serta koneksi Netcat berhasil tersambung.
+
+<img width="570" height="491" alt="Screenshot 2026-11-30 224543" src="https://github.com/user-attachments/assets/782d6e4e-cc12-45ab-825b-efe8fdb6822a" />
+
+3. Kesimpulan
+
+Permasalahan Zeruel yang tidak dapat terhubung ke 8.8.8.8 berhasil diatasi dengan me-restart node Zeruel, Armisael, dan Shigeru. Setelah restart, Zeruel kembali dapat mengakses internet dan Lilith dengan normal, sedangkan Armisael tetap terisolasi sepenuhnya. Dengan demikian, tujuan Soal 19 tercapai: Armisael terisolasi tanpa mengganggu konektivitas Zeruel.
+
+Catatan: Konfigurasi iptables bersifat sementara dan hilang setelah node di-restart. Jika rule tidak ada setelah restart, jalankan kembali skrip shigeru_isolasi.sh dan zeruel_protect.sh (serta skrip routing Shigeru jika diperlukan).
+
 # Soal 20: Uji Kebakaran Geofront (Siap Dihancurkan, Siap Dibangun Lagi)
 
 ## 1. Analisis dan Masalah
