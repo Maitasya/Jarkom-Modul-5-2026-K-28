@@ -595,6 +595,54 @@ HASIL:
 
 <img width="960" height="516" alt="image" src="https://github.com/user-attachments/assets/b37ad9ac-1d32-44c0-bae4-463a52f0e2c9" />
 
+### Troubleshooting dan Perbaikan Koneksi Antarsubnet
+---
+
+**1. Permasalahan**
+
+Pada pengujian konektivitas, host Armisael belum dapat melakukan ping ke host Comm-Net dengan alamat IP `192.225.2.2`. Meskipun Armisael sudah dapat mengakses internet melalui `8.8.8.8`, komunikasi menuju jaringan Comm-Net masih mengalami kegagalan dengan hasil `100% packet loss`.
+
+**2. Analisis Permasalahan**
+
+Pemeriksaan dilakukan secara bertahap pada router yang dilewati paket, yaitu Shigeru, Gendo, dan Hikari.
+
+Hasil pemeriksaan menunjukkan bahwa:
+- Shigeru memiliki IP forwarding aktif dan dapat mengakses internet.
+- Gendo memiliki rute menuju jaringan Comm-Net (`192.225.2.0/24`) melalui gateway `192.225.4.114`.
+- Hikari memiliki IP forwarding aktif, tetapi tabel routing setelah menjalankan `./hikari.sh` tidak menampilkan default route.
+- Pada konfigurasi awal Hikari, terdapat default route `default via 192.225.4.113 dev eth0`. Namun, setelah script dijalankan, route tersebut tidak lagi tercantum.
+- Akibatnya, Hikari tidak dapat menentukan jalur untuk mencapai jaringan di luar jaringan yang terhubung langsung. Hal ini dibuktikan dengan perintah `ip route get 192.225.4.83` yang menghasilkan pesan `Network is unreachable`.
+
+**3. Langkah Perbaikan**
+
+Default route pada Hikari ditambahkan kembali menggunakan perintah:
+
+```bash
+ip route add default via 192.225.4.113 dev eth0
+```
+
+Perintah tersebut mengarahkan paket yang tidak memiliki rute spesifik melalui Gendo dengan alamat IP `192.225.4.113` melalui interface `eth0`.
+
+**4. Pengujian Setelah Perbaikan**
+
+Setelah default route ditambahkan, dilakukan pengujian konektivitas dari Armisael menuju host Comm-Net menggunakan perintah:
+
+```bash
+ping -c 4 192.225.2.2
+```
+
+Hasil pengujian menunjukkan:
+- 4 paket dikirim.
+- 4 paket diterima.
+- Packet loss sebesar 0%.
+- Rata-rata waktu respons sebesar 1,255 ms.
+
+**5. Kesimpulan**
+
+Permasalahan komunikasi antara Armisael dan Comm-Net disebabkan oleh tidak tercantumnya default route pada Hikari setelah script konfigurasi dijalankan. Setelah default route ditambahkan kembali melalui Gendo (`192.225.4.113`), komunikasi antarsubnet berhasil dilakukan. Hal ini dibuktikan dengan keberhasilan ping dari Armisael ke host Comm-Net dengan alamat `192.225.2.2` tanpa packet loss.
+
+Catatan: Penambahan default route menggunakan perintah `ip route add` bersifat sementara dan belum menjadi konfigurasi permanen.
+
 #### Kesimpulan
 
 Berdasarkan  konfigurasi routing statis dilakukan dengan mengatur default route pada setiap router dan menambahkan static route pada router yang memiliki jaringan cabang. Konfigurasi terlebih dahulu dilakukan secara manual, kemudian diterapkan kembali menggunakan script Bash agar lebih praktis.
