@@ -4181,6 +4181,37 @@ chmod +x /root/shigeru_gate.sh
 - Rule `-i eth0 -j DROP` memblokir seluruh paket lain yang masuk dari arah Gendo, tanpa perlu mengetahui atau mendaftarkan subnet sumber satu per satu.
 - Policy default `ACCEPT` dipertahankan sesuai konfigurasi soal. Perlindungan terhadap traffic dari luar zona dilakukan secara khusus melalui rule `DROP` pada `eth0`.
 
+  ## Revisi Soal 18
+
+### 1. Pengujian Awal: Ping Gagal
+
+Pada pengujian awal, dilakukan ping dari Magi-Casper menuju Zeruel dengan alamat IP `192.225.4.82`. Hasil pengujian menunjukkan bahwa koneksi belum berhasil, dengan tingkat kehilangan paket sebesar 100%.
+
+**Screenshot 1. Hasil pengujian ping sebelum perbaikan**
+
+<img width="627" height="132" alt="Screenshot 2026-11-30 222446" src="https://github.com/user-attachments/assets/ba2e9793-af17-48cc-bb4a-eab58b2546df" />
+
+
+### 2. Perbaikan Konfigurasi pada Magi-Casper dan Shigeru
+
+Setelah dilakukan pemeriksaan, konfigurasi IP pada Magi-Casper sudah sesuai, yaitu `192.225.4.58/29` dengan default gateway `192.225.4.57`.
+
+Selanjutnya, dilakukan pemeriksaan pada router Shigeru. Ditemukan bahwa Shigeru belum memiliki rute menuju jaringan Magi-Casper (`192.225.4.56/29`). Oleh karena itu, ditambahkan rute balik menggunakan perintah berikut pada Shigeru:
+
+```bash
+ip route add 192.225.4.56/29 via 192.225.4.157 dev eth0
+```
+
+**Screenshot 2. Hasil pengujian ping dari Magi-Casper setelah perbaikan**
+<img width="590" height="242" alt="Screenshot 2026-11-30 222451" src="https://github.com/user-attachments/assets/1ee6482f-d830-421c-8ab6-ededad0f78a8" />
+
+
+### 3. Kesimpulan
+
+Berdasarkan hasil pengujian dan perbaikan, permasalahan koneksi antara Magi-Casper dan Zeruel berhasil diatasi dengan menambahkan rute balik pada router Shigeru. Pengujian ulang menunjukkan bahwa seluruh paket ping berhasil diterima, yaitu 4 paket terkirim dan 4 paket diterima, dengan packet loss sebesar 0%.
+
+Dengan demikian, konfigurasi jaringan pada Soal 18 telah berhasil diperbaiki.
+
 # Soal 19: Hukuman untuk Sang Pengkhianat
 
 ## 1. Analisis dan Masalah
